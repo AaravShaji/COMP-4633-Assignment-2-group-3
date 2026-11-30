@@ -84,9 +84,29 @@ def validate_ids():
 @app.get("/api/v1/events")
 def list_events():
     name = request.args.get("name", "")
-    response = events.ListEvents(event_pb2.ListEventsRequest(name=name))
+
+    min_seats = request.args.get("min_available_seats")
+
+    if min_seats is None:
+        min_seats = 0
+    else:
+        try:
+            min_seats = int(min_seats)
+        except ValueError:
+            abort(400, "min_available_seats must be an integer")
+
+        if min_seats < 0:
+            abort(400, "min_available_seats cannot be negative")
+
+    response = events.ListEvents(
+        event_pb2.ListEventsRequest(
+            name=name,
+            min_available_seats=min_seats
+        )
+    )
     eventList = [fields(event) for event in response.events]
     return jsonify(eventList), 200
+
 
 
 @app.get("/api/v1/events/<int:event_id>")
@@ -221,6 +241,26 @@ def get_participant(participant_id):
         )
     )
 
+@app.get("/api/v1/participants/<int:participant_id>/registrations")
+def list_participant_registrations(participant_id):
+
+    # request the participant's bookings
+    booking_request = registration_pb2.ListParticipantBookingsRequest(
+        participant_id=participant_id
+    )
+
+    response = registrations.ListParticipantBookings(booking_request)
+
+    # return booking_id and event_id.
+    booking_list = [
+        {
+            "booking_id": booking.booking_id,
+            "event_id": booking.event_id
+        }
+        for booking in response.bookings
+    ]
+
+    return jsonify(booking_list), 200
 
 @app.get("/api/v1/events/<int:event_id>/registrations")
 def list_bookings(event_id):

@@ -201,6 +201,8 @@ marked **given** already work; the rest is your assignment.
 | `GET /participants/{id}` | — | 200, participant | 404 |
 | `POST /registrations` | `event_id`, `participant_id` | 201, booking | 400, 404 unknown event or participant, 409 full or duplicate |
 | `GET /events/{id}/registrations` | — | 200, array of confirmed bookings | — |
+| `GET /events`|-|201|=|
+| `GET /participants/{participant_id}`|`registrations`|201|404|
 
 Response shapes:
 
@@ -340,6 +342,19 @@ Choose the order and defend it: what does the system look like if the process di
 between the two steps, or if the event service answers "full" after you have already
 written the booking row? `CancelBooking` faces the same question and answers it one way;
 say whether booking should answer it the same way or the opposite way, and why.
+
+## Task 5 — Filter events by available seats
+
+Filter events by available seats. Extend `GET /api/v1/events` with an optional min_available_seats parameter. 
+
+Return events with at least that many seats available, and support using it together with the existing name filter.
+
+## Task 6 — List a participant’s registrations
+
+List a participant’s registrations. Add `GET /api/v1/participants/{participant_id}/registrations` to return the booking_id and event_id for each of the participant’s bookings. 
+
+Return an empty list if the participant has no bookings and 404 if the participant does not exist.
+
 
 ## How to work
 

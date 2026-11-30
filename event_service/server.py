@@ -1,6 +1,5 @@
 import json
 from concurrent import futures
-
 from flask import request
 import grpc
 import mysql.connector
@@ -50,13 +49,25 @@ class EventService(rpc.EventServiceServicer):
         return pb.Empty()                        
 
     def ListEvents(self, request, context):
-        found = read("""SELECT event_id, name, capacity, capacity - seats_taken AS available_seats
-                        FROM events WHERE name LIKE %s
-                        ORDER BY event_id ASC""", (f"%{request.name}%",))
+        sql = """SELECT event_id, name, capacity,
+                    capacity - seats_taken AS available_seats
+            FROM events
+            WHERE name LIKE %s"""
+
+        args = [f"%{request.name}%"]
+
+        # Filter by minimum available seats if provided
+        if request.min_available_seats > 0:
+            sql += " AND (capacity - seats_taken) >= %s"
+            args.append(request.min_available_seats)
+
+        sql += " ORDER BY event_id ASC"
+
+        found = read(sql, tuple(args))
 
         return pb.ListEventsResponse(
             events=[pb.Event(**row) for row in found]
-        )
+    )
     
     def CreateEvent(self, request, context):
         # Remove spaces from the beginning and end of the name.

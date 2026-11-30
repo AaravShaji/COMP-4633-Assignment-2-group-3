@@ -131,6 +131,29 @@ class RegistrationService(rpc.RegistrationServiceServicer):
         )
         return pb.ListBookingsResponse(bookings=[pb.Booking(**row) for row in found])
 
+    # Task 5 implementation, List bookings for participant
+    def ListParticipantBookings(self, request, context):
+
+        # check the participant exists.
+        self.GetParticipant(
+            pb.ParticipantId(participant_id=request.participant_id),
+            context
+        )
+
+        # retrieve the participant bookings
+        found = read(
+            """SELECT booking_id, event_id
+               FROM bookings
+               WHERE participant_id = %s AND state = 'confirmed'
+               ORDER BY booking_id""",
+            (request.participant_id,),
+        )
+
+        # return the participant bookings
+        return pb.ListParticipantBookingsResponse(
+            bookings=[pb.ParticipantBooking(**row) for row in found]
+        )
+
 
 events = event_pb2_grpc.EventServiceStub(grpc.insecure_channel(CONFIG["event_service"]))
 server = grpc.server(futures.ThreadPoolExecutor(max_workers=8))
